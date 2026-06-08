@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cashflow">
+<title>My Cashflow Statement</title>
+<style>
+  :root {
+    --green: #0B4F28;
+    --green-light: #1D9E75;
+    --green-pale: #E1F5EE;
+    --yellow: #F0B429;
+    --yellow-pale: #FAEEDA;
+    --red: #E24B4A;
+    --red-pale: #FCEBEB;
+    --amber: #BA7517;
+    --blue: #185FA5;
+    --blue-pale: #E6F1FB;
+    --coral: #993C1D;
+    --coral-pale: #FAECE7;
+    --pink: #993556;
+    --pink-pale: #FBEAF0;
+    --bg: #F4F6F3;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --text2: #5a6370;
+    --text3: #9aa3ad;
+    --border: #e0e5e0;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+  /* ── Header ── */
+  .header {
+    background: var(--green);
+    color: #fff;
+    padding: 16px 18px 14px;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-titles { flex: 1; }
+  .header h1 { font-size: 17px; font-weight: 600; }
+  .header p { font-size: 11px; opacity: 0.75; margin-top: 1px; }
+  .header-badge {
+    background: var(--yellow); color: var(--green);
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 20px; white-space: nowrap;
+  }
+
+  /* ── Tab nav ── */
+  .tab-nav {
+    background: var(--green);
+    display: flex; border-top: 1px solid rgba(255,255,255,0.12);
+    position: sticky; top: 56px; z-index: 99;
+  }
+  .tab-btn {
+    flex: 1; background: none; border: none;
+    color: rgba(255,255,255,0.55); font-size: 12px; font-weight: 500;
+    padding: 10px 4px; cursor: pointer; border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab-btn.active { color: var(--yellow); border-bottom-color: var(--yellow); }
+
+  /* ── Sections ── */
+  .tab-panel { display: none; padding: 16px; padding-bottom: 40px; }
+  .tab-panel.active { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); margin-bottom: 14px; overflow: hidden;
+  }
+  .card-title {
+    background: var(--green); color: #fff;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; padding: 8px 14px;
+  }
+  .card-subtitle {
+    background: #f8faf8; color: var(--text2);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Input rows ── */
+  .input-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+  }
+  .input-row:last-child { border-bottom: none; }
+  .row-label { flex: 1; font-size: 13px; line-height: 1.3; }
+  .row-label small { display: block; color: var(--text3); font-size: 11px; margin-top: 1px; }
+  .tags { display: flex; gap: 4px; flex-shrink: 0; }
+  .tag {
+    font-size: 9px; font-weight: 600; padding: 2px 6px;
+    border-radius: 10px; white-space: nowrap; letter-spacing: 0.03em;
+  }
+  .tag-need { background: var(--blue-pale); color: var(--blue); }
+  .tag-want { background: var(--coral-pale); color: var(--coral); }
+  .tag-plan { background: var(--green-pale); color: var(--green); }
+  .tag-impulse { background: var(--pink-pale); color: var(--pink); }
+  .tag-auto { background: var(--yellow-pale); color: var(--amber); font-style: italic; }
+
+  input[type=number] {
+    width: 100px; font-size: 14px; border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; text-align: right;
+    background: #fafcfa; color: var(--text); flex-shrink: 0;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus { outline: 2px solid var(--green); outline-offset: 1px; background: #fff; }
+  .auto-val {
+    width: 100px; font-size: 14px; text-align: right;
+    color: var(--green); font-weight: 600; flex-shrink: 0; padding: 7px 10px;
+    background: var(--green-pale); border-radius: 8px; border: 1px solid #9FE1CB;
+  }
+
+  /* ── Metric cards ── */
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .metric {
+    background: var(--card); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); padding: 12px 14px;
+  }
+  .metric.full { grid-column: 1 / -1; }
+  .metric-lbl { font-size: 11px; color: var(--text2); margin-bottom: 4px; font-weight: 500; }
+  .metric-val { font-size: 20px; font-weight: 700; color: var(--text); }
+  .metric-val.green { color: var(--green-light); }
+  .metric-val.red { color: var(--red); }
+  .metric-val.amber { color: var(--amber); }
+
+  /* ── TDSR bar ── */
+  .tdsr-wrap { background: #eee; border-radius: 6px; height: 7px; margin-top: 8px; overflow: hidden; }
+  .tdsr-fill { height: 100%; border-radius: 6px; transition: width 0.4s, background 0.4s; }
+  .tdsr-label { font-size: 11px; color: var(--text2); margin-top: 5px; display: flex; justify-content: space-between; }
+
+  /* ── Month nav ── */
+  .month-nav {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .month-nav button {
+    background: var(--green); color: #fff; border: none;
+    border-radius: 8px; width: 36px; height: 36px; font-size: 16px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .month-name { font-size: 16px; font-weight: 700; color: var(--green); }
+  .month-year { font-size: 12px; color: var(--text2); text-align: center; }
+
+  /* ── Annual table ── */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 500px; }
+  th { background: var(--green); color: #fff; padding: 8px 10px; text-align: right; font-weight: 600; font-size: 11px; white-space: nowrap; }
+  th:first-child { text-align: left; }
+  td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+  td:first-child { text-align: left; font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+  tr.surplus td:last-child { color: var(--green-light); font-weight: 600; }
+  tr.deficit td:last-child { color: var(--red); font-weight: 600; }
+  tfoot tr td { background: var(--green-pale); font-weight: 700; border-top: 2px solid var(--green); }
+
+  /* ── Chart container ── */
+  .chart-wrap { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; margin-bottom: 14px; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+  .chart-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  canvas { display: block; }
+
+  /* ── Section header ── */
+  .section-hdr { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; margin: 16px 0 8px; }
+
+  /* ── Save/install banner ── */
+  .install-banner {
+    background: var(--yellow-pale); border: 1px solid var(--yellow);
+    border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px;
+    font-size: 12px; color: var(--amber);
+  }
+  .install-banner strong { color: var(--green); }
+
+  /* ── Surplus pill ── */
+  .surplus-pill {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 10px; margin-left: 6px;
+  }
+  .surplus-pill.green { background: var(--green-pale); color: var(--green); }
+  .surplus-pill.red { background: var(--red-pale); color: var(--red); }
+
+  /* ── Needs/wants split bar ── */
+  .split-bar-wrap { display: flex; height: 8px; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .split-bar-need { background: var(--blue); transition: width 0.4s; }
+  .split-bar-want { background: var(--coral); transition: width 0.4s; }
+
+  /* ── Footer ── */
+  .footer { text-align: center; font-size: 11px; color: var(--text3); padding: 20px 16px; }
+  .footer strong { color: var(--green); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-titles">
+    <h1>My Cashflow Statement</h1>
+    <p>Financial Consumer Division · BDCB</p>
+  </div>
+  <span class="header-badge">B$</span>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="showTab('income')">Income</button>
+  <button class="tab-btn" onclick="showTab('expenses')">Expenses</button>
+  <button class="tab-btn" onclick="showTab('summary')">Summary</button>
+  <button class="tab-btn" onclick="showTab('annual')">Annual</button>
+</div>
+
+<!-- ══════════ TAB: INCOME ══════════ -->
+<div id="tab-income" class="tab-panel active">
+
+  <div class="install-banner">
+    <strong>💡 Save this page!</strong> Add to your home screen to use offline anytime — tap your browser's Share button → "Add to Home Screen"
+  </div>
+
+  <div class="section-hdr">Select month</div>
+  <div class="month-nav">
+    <button onclick="prevMonth()">&#8592;</button>
+    <div style="text-align:center;">
+      <div class="month-name" id="month-label-top">January</div>
+      <div class="month-year" id="year-label">2025</div>
+    </div>
+    <button onclick="nextMonth()">&#8594;</button>
+  </div>
+
+  <div class="section-hdr">Income sources</div>
+  <div class="card">
+    <div class="card-title">Monthly income</div>
+    <div class="input-row">
+      <div class="row-label">Salary<small>Gross monthly salary</small></div>
+      <input type="number" id="salary" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="calc()">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Allowance<small>Housing, transport allowance, etc.</small></div>
+      <input type="number" id="allowance" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="calc()">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Additional income<small>Freelance, rental, side income</small></div>
+      <input type="number" id="addIncome" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="section-hdr">Quick summary</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-lbl">Total income</div>
+      <div class="metric-val" id="q-income">B$ 0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Total expenses</div>
+      <div class="metric-val" id="q-exp">B$ 0.00</div>
+    </div>
+    <div class="metric full">
+      <div class="metric-lbl">Surplus / Deficit this month</div>
+      <div class="metric-val" id="q-surplus">B$ 0.00</div>
+    </div>
+  </div>
+
+  <div class="footer">Data saved on your device · No internet required</div>
+</div>
+
+<!-- ══════════ TAB: EXPENSES ══════════ -->
+<div id="tab-expenses" class="tab-panel">
+
+  <div class="month-nav">
+    <button onclick="prevMonth()">&#8592;</button>
+    <div style="text-align:center;">
+      <div class="month-name" id="month-label-exp">January</div>
+      <div class="month-year">Editing expenses</div>
+    </div>
+    <button onclick="nextMonth()">&#8594;</button>
+  </div>
+
+  <!-- RETIREMENT -->
+  <div class="card">
+    <div class="card-title">Retirement</div>
+    <div class="input-row">
+      <div class="row-label">SPK Brunei<small>Auto: 8.5% of salary</small></div>
+      <div class="tags"><span class="tag tag-plan">planned</span><span class="tag tag-need">need</span></div>
+      <div class="auto-val" id="spk-display">0.00</div>
+    </div>
+  </div>
+
+  <!-- ACTIVE SAVINGS -->
+  <div class="card">
+    <div class="card-title">Active savings</div>
+    <div class="input-row">
+      <div class="row-label">Regular savings</div>
+      <div class="tags"><span class="tag tag-plan">planned</span><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="savings" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Emergency fund</div>
+      <div class="tags"><span class="tag tag-plan">planned</span><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="emergency" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- LOAN REPAYMENTS -->
+  <div class="card">
+    <div class="card-title">Loan repayments</div>
+    <div class="input-row">
+      <div class="row-label">Housing loan</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="housingLoan" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Personal loan</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="personalLoan" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Car loan</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="carLoan" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- TAKAFUL / INSURANCE -->
+  <div class="card">
+    <div class="card-title">Takaful / Insurance</div>
+    <div class="input-row">
+      <div class="row-label">Life insurance</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="lifeIns" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">General insurance<small>Motor, fire, etc.</small></div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="genIns" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- INVESTMENT -->
+  <div class="card">
+    <div class="card-title">Investment subscriptions</div>
+    <div class="input-row">
+      <div class="row-label">Investment</div>
+      <div class="tags"><span class="tag tag-plan">planned</span><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="investment" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- UTILITIES -->
+  <div class="card">
+    <div class="card-title">Utilities</div>
+    <div class="input-row">
+      <div class="row-label">Electricity</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="elec" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Water</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="water" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">House phone</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="housePhone" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Handphone</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="handphone" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Internet</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="internet" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Cable (Astro)</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="cable" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Transport (public)</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="transport" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Car fuel</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="fuel" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Car maintenance</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="carMaint" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- FIXED HOUSEHOLD -->
+  <div class="card">
+    <div class="card-title">Fixed household costs</div>
+    <div class="input-row">
+      <div class="row-label">Groceries</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="groceries" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Garbage</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="garbage" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Domestic help</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="domestic" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- FAMILY -->
+  <div class="card">
+    <div class="card-title">Family</div>
+    <div class="input-row">
+      <div class="row-label">Parents</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="parents" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">School fees</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="schoolFees" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- VARIABLE LOAN REPAYMENTS -->
+  <div class="card">
+    <div class="card-title">Variable loan repayments</div>
+    <div class="input-row">
+      <div class="row-label">Credit card</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="creditCard" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Overdraft</div>
+      <div class="tags"><span class="tag tag-need">need</span></div>
+      <input type="number" data-key="overdraft" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- VARIABLE FAMILY COST -->
+  <div class="card">
+    <div class="card-title">Variable family cost</div>
+    <div class="input-row">
+      <div class="row-label">Clothing – Kids</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="clothingKids" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Toys</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="toys" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Shirts, tees</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="shirts" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Shoes, bags, etc.</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="shoes" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- RESTAURANTS -->
+  <div class="card">
+    <div class="card-title">Restaurants</div>
+    <div class="input-row">
+      <div class="row-label">Dining out / eating out</div>
+      <div class="tags"><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="dining" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <!-- ENTERTAINMENT -->
+  <div class="card">
+    <div class="card-title">Entertainment subscriptions</div>
+    <div class="card-subtitle">Impulse / Want</div>
+    <div class="input-row">
+      <div class="row-label">Music<small>e.g. Spotify, Apple Music</small></div>
+      <div class="tags"><span class="tag tag-impulse">impulse</span><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="music" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Movies / series<small>e.g. Netflix, Disney+</small></div>
+      <div class="tags"><span class="tag tag-impulse">impulse</span><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="movies" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+    <div class="input-row">
+      <div class="row-label">Video games<small>e.g. Steam, PlayStation</small></div>
+      <div class="tags"><span class="tag tag-impulse">impulse</span><span class="tag tag-want">want</span></div>
+      <input type="number" data-key="games" placeholder="0.00" min="0" step="0.01" inputmode="decimal" oninput="saveMonth(this)">
+    </div>
+  </div>
+
+  <div class="footer">Changes saved automatically</div>
+</div>
+
+<!-- ══════════ TAB: SUMMARY ══════════ -->
+<div id="tab-summary" class="tab-panel">
+
+  <div class="month-nav">
+    <button onclick="prevMonth()">&#8592;</button>
+    <div style="text-align:center;">
+      <div class="month-name" id="month-label-sum">January</div>
+      <div class="month-year">Monthly summary</div>
+    </div>
+    <button onclick="nextMonth()">&#8594;</button>
+  </div>
+
+  <div class="section-hdr">Income</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-lbl">Salary</div>
+      <div class="metric-val" id="s-salary">B$ 0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Allowance + Add.</div>
+      <div class="metric-val" id="s-other">B$ 0.00</div>
+    </div>
+    <div class="metric full">
+      <div class="metric-lbl">Total income</div>
+      <div class="metric-val green" id="s-income">B$ 0.00</div>
+    </div>
+  </div>
+
+  <div class="section-hdr">Expenses breakdown</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-lbl">Needs</div>
+      <div class="metric-val" id="s-needs">B$ 0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Wants</div>
+      <div class="metric-val" id="s-wants">B$ 0.00</div>
+    </div>
+    <div class="metric full">
+      <div class="metric-lbl">Needs vs Wants split</div>
+      <div class="split-bar-wrap">
+        <div class="split-bar-need" id="split-need" style="width:50%"></div>
+        <div class="split-bar-want" id="split-want" style="width:50%"></div>
+      </div>
+      <div class="tdsr-label">
+        <span id="split-need-pct">50% needs</span>
+        <span id="split-want-pct">50% wants</span>
+      </div>
+    </div>
+    <div class="metric full">
+      <div class="metric-lbl">Total expenses</div>
+      <div class="metric-val" id="s-exp">B$ 0.00</div>
+    </div>
+  </div>
+
+  <div class="section-hdr">Savings</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-lbl">SPK (8.5%)</div>
+      <div class="metric-val green" id="s-spk">B$ 0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Active savings</div>
+      <div class="metric-val green" id="s-activesav">B$ 0.00</div>
+    </div>
+    <div class="metric full">
+      <div class="metric-lbl">Total savings this month</div>
+      <div class="metric-val green" id="s-totsav">B$ 0.00</div>
+    </div>
+  </div>
+
+  <div class="section-hdr">Debt service ratio</div>
+  <div class="metric">
+    <div class="metric-lbl">TDSR — Total Debt Service Ratio
+      <span id="tdsr-badge" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;background:var(--green-pale);color:var(--green)">healthy</span>
+    </div>
+    <div class="metric-val" id="s-tdsr">0.0%</div>
+    <div style="font-size:11px;color:var(--text2);margin-top:4px;">Loan repayments as % of income</div>
+    <div class="tdsr-wrap"><div class="tdsr-fill" id="tdsr-fill" style="width:0%;background:var(--green-light)"></div></div>
+    <div class="tdsr-label"><span>0%</span><span>40% healthy</span><span>60% limit</span><span>100%</span></div>
+  </div>
+
+  <div class="section-hdr">Bottom line</div>
+  <div class="metric full" style="margin-bottom:14px;">
+    <div class="metric-lbl">Surplus / Deficit</div>
+    <div class="metric-val" id="s-surplus">B$ 0.00</div>
+    <div style="font-size:12px;color:var(--text2);margin-top:6px;" id="s-advice"></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Spending categories this month</div>
+    <div style="position:relative;height:220px;"><canvas id="pieChart" role="img" aria-label="Pie chart of spending by category this month"></canvas></div>
+  </div>
+</div>
+
+<!-- ══════════ TAB: ANNUAL ══════════ -->
+<div id="tab-annual" class="tab-panel">
+
+  <div class="section-hdr">Year at a glance</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-lbl">Annual income</div>
+      <div class="metric-val green" id="a-income">B$ 0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Annual expenses</div>
+      <div class="metric-val" id="a-exp">B$ 0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Annual savings</div>
+      <div class="metric-val green" id="a-sav">B$ 0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-lbl">Annual surplus</div>
+      <div class="metric-val" id="a-surplus">B$ 0</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Monthly surplus / deficit</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Surplus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#E24B4A"></div>Deficit</div>
+    </div>
+    <div style="position:relative;height:180px;"><canvas id="surplusChart" role="img" aria-label="Bar chart of monthly surplus or deficit"></canvas></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Needs vs Wants per month</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#378ADD"></div>Needs</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#D85A30"></div>Wants</div>
+    </div>
+    <div style="position:relative;height:180px;"><canvas id="stackChart" role="img" aria-label="Stacked bar chart of needs vs wants per month"></canvas></div>
+  </div>
+
+  <div class="section-hdr">Month-by-month detail</div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left;">Month</th>
+            <th>Income</th>
+            <th>Expenses</th>
+            <th>Savings</th>
+            <th>TDSR</th>
+            <th>Surplus</th>
+          </tr>
+        </thead>
+        <tbody id="annual-body"></tbody>
+        <tfoot id="annual-foot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <strong>My Cashflow Statement</strong><br>
+    Financial Consumer Division · Brunei Darussalam Central Bank<br>
+    Data stored locally on your device only.
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const NEED_KEYS = ['savings','emergency','investment','housingLoan','personalLoan','carLoan','lifeIns','genIns','elec','water','housePhone','handphone','internet','transport','fuel','carMaint','groceries','garbage','domestic','parents','schoolFees','creditCard','overdraft'];
+const WANT_KEYS = ['cable','clothingKids','toys','shirts','shoes','dining','music','movies','games'];
+const LOAN_KEYS = ['housingLoan','personalLoan','carLoan','creditCard','overdraft'];
+const PLAN_KEYS = ['savings','emergency','investment'];
+
+let curMonth = new Date().getMonth();
+let monthData = Array.from({length:12}, () => ({}));
+let pieInst, surplusInst, stackInst;
+
+// ── Persistence ──
+function storageKey() { return 'cashflow_' + new Date().getFullYear(); }
+function persist() {
+  try {
+    const payload = {
+      salary: document.getElementById('salary').value,
+      allowance: document.getElementById('allowance').value,
+      addIncome: document.getElementById('addIncome').value,
+      monthData
+    };
+    localStorage.setItem(storageKey(), JSON.stringify(payload));
+  } catch(e) {}
+}
+function restore() {
+  try {
+    const raw = localStorage.getItem(storageKey());
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.salary) document.getElementById('salary').value = p.salary;
+    if (p.allowance) document.getElementById('allowance').value = p.allowance;
+    if (p.addIncome) document.getElementById('addIncome').value = p.addIncome;
+    if (p.monthData) monthData = p.monthData;
+  } catch(e) {}
+}
+
+// ── Tab switching ──
+function showTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+  calc();
+}
+
+// ── Month navigation ──
+function setMonthLabels() {
+  const n = MONTHS[curMonth];
+  ['month-label-top','month-label-exp','month-label-sum'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = n;
+  });
+}
+function prevMonth() { if (curMonth > 0) { curMonth--; switchMonth(); } }
+function nextMonth() { if (curMonth < 11) { curMonth++; switchMonth(); } }
+function switchMonth() { setMonthLabels(); loadMonthInputs(); calc(); }
+
+function loadMonthInputs() {
+  const data = monthData[curMonth] || {};
+  document.querySelectorAll('[data-key]').forEach(el => {
+    el.value = data[el.dataset.key] !== undefined ? data[el.dataset.key] : '';
+  });
+}
+
+function saveMonth(el) {
+  if (!monthData[curMonth]) monthData[curMonth] = {};
+  const v = parseFloat(el.value);
+  monthData[curMonth][el.dataset.key] = isNaN(v) ? '' : v;
+  persist();
+  calc();
+}
+
+// ── Core calculations ──
+function getIncome() {
+  return (parseFloat(document.getElementById('salary').value)||0)
+       + (parseFloat(document.getElementById('allowance').value)||0)
+       + (parseFloat(document.getElementById('addIncome').value)||0);
+}
+function getSalary() { return parseFloat(document.getElementById('salary').value)||0; }
+
+function getMonthTotals(m) {
+  const data = monthData[m] || {};
+  const salary = getSalary();
+  const spk = salary * 0.085;
+  let needs = spk, wants = 0;
+  NEED_KEYS.forEach(k => { needs += parseFloat(data[k])||0; });
+  WANT_KEYS.forEach(k => { wants += parseFloat(data[k])||0; });
+  const loans = LOAN_KEYS.reduce((s,k) => s + (parseFloat(data[k])||0), 0);
+  const activeSav = spk + PLAN_KEYS.reduce((s,k) => s + (parseFloat(data[k])||0), 0);
+  return { needs, wants, spk, loans, activeSav };
+}
+
+function fmt(n) { return 'B$ ' + Math.abs(n).toFixed(2); }
+function fmtS(n) { return (n < 0 ? '-' : '') + fmt(n); }
+
+function calc() {
+  const income = getIncome();
+  const salary = getSalary();
+  const spk = salary * 0.085;
+  document.getElementById('spk-display').textContent = spk.toFixed(2);
+
+  const { needs, wants, loans, activeSav } = getMonthTotals(curMonth);
+  const totalExp = needs + wants;
+  const surplus = income - totalExp;
+  const tdsr = income > 0 ? (loans / income * 100) : 0;
+
+  // Income tab
+  document.getElementById('q-income').textContent = fmt(income);
+  const qe = document.getElementById('q-exp');
+  qe.textContent = fmt(totalExp);
+  const qs = document.getElementById('q-surplus');
+  qs.textContent = fmtS(surplus);
+  qs.className = 'metric-val ' + (surplus >= 0 ? 'green' : 'red');
+
+  // Summary tab
+  const allow = (parseFloat(document.getElementById('allowance').value)||0) + (parseFloat(document.getElementById('addIncome').value)||0);
+  document.getElementById('s-salary').textContent = fmt(salary);
+  document.getElementById('s-other').textContent = fmt(allow);
+  document.getElementById('s-income').textContent = fmt(income);
+  document.getElementById('s-needs').textContent = fmt(needs);
+  document.getElementById('s-wants').textContent = fmt(wants);
+  document.getElementById('s-exp').textContent = fmt(totalExp);
+  document.getElementById('s-spk').textContent = fmt(spk);
+  document.getElementById('s-activesav').textContent = fmt(activeSav - spk);
+  document.getElementById('s-totsav').textContent = fmt(activeSav);
+
+  // Needs/wants split bar
+  const total = needs + wants;
+  const needPct = total > 0 ? (needs / total * 100) : 50;
+  const wantPct = 100 - needPct;
+  document.getElementById('split-need').style.width = needPct.toFixed(1) + '%';
+  document.getElementById('split-want').style.width = wantPct.toFixed(1) + '%';
+  document.getElementById('split-need-pct').textContent = needPct.toFixed(0) + '% needs';
+  document.getElementById('split-want-pct').textContent = wantPct.toFixed(0) + '% wants';
+
+  // TDSR
+  const tdsrEl = document.getElementById('s-tdsr');
+  const tdsrFill = document.getElementById('tdsr-fill');
+  const tdsrBadge = document.getElementById('tdsr-badge');
+  tdsrEl.textContent = tdsr.toFixed(1) + '%';
+  tdsrFill.style.width = Math.min(tdsr, 100).toFixed(1) + '%';
+  if (tdsr <= 40) {
+    tdsrFill.style.background = '#1D9E75'; tdsrEl.className = 'metric-val green';
+    tdsrBadge.style.background = 'var(--green-pale)'; tdsrBadge.style.color = 'var(--green)'; tdsrBadge.textContent = 'healthy';
+  } else if (tdsr <= 60) {
+    tdsrFill.style.background = '#BA7517'; tdsrEl.className = 'metric-val amber';
+    tdsrBadge.style.background = 'var(--yellow-pale)'; tdsrBadge.style.color = 'var(--amber)'; tdsrBadge.textContent = 'moderate';
+  } else {
+    tdsrFill.style.background = '#E24B4A'; tdsrEl.className = 'metric-val red';
+    tdsrBadge.style.background = 'var(--red-pale)'; tdsrBadge.style.color = 'var(--red)'; tdsrBadge.textContent = 'high';
+  }
+
+  // Surplus
+  const surpEl = document.getElementById('s-surplus');
+  surpEl.textContent = fmtS(surplus);
+  surpEl.className = 'metric-val ' + (surplus >= 0 ? 'green' : 'red');
+  document.getElementById('s-advice').textContent = surplus >= 0
+    ? 'Great! You have money left over this month. Consider saving or investing it.'
+    : 'Your expenses exceed your income this month. Review your wants and impulse spending.';
+
+  // Annual totals
+  let aInc=0, aExp=0, aSav=0;
+  for (let m=0;m<12;m++) {
+    const t = getMonthTotals(m);
+    aInc += income;
+    aExp += t.needs + t.wants;
+    aSav += t.activeSav;
+  }
+  const aSurp = aInc - aExp;
+  document.getElementById('a-income').textContent = 'B$ ' + Math.round(aInc);
+  document.getElementById('a-exp').textContent = 'B$ ' + Math.round(aExp);
+  document.getElementById('a-sav').textContent = 'B$ ' + Math.round(aSav);
+  const aEl = document.getElementById('a-surplus');
+  aEl.textContent = (aSurp<0?'-':'') + 'B$ ' + Math.round(Math.abs(aSurp));
+  aEl.className = 'metric-val ' + (aSurp >= 0 ? 'green' : 'red');
+
+  updateAnnualTable(income);
+  updateCharts(income);
+}
+
+function updateAnnualTable(income) {
+  let rows = '', totExp=0, totSav=0;
+  MONTHS.forEach((mon, i) => {
+    const t = getMonthTotals(i);
+    const exp = t.needs + t.wants;
+    const surp = income - exp;
+    const tdsr = income > 0 ? (t.loans / income * 100) : 0;
+    totExp += exp; totSav += t.activeSav;
+    const cls = surp >= 0 ? 'surplus' : 'deficit';
+    rows += `<tr class="${cls}">
+      <td>${mon.slice(0,3)}</td>
+      <td>${income.toFixed(0)}</td>
+      <td>${exp.toFixed(0)}</td>
+      <td>${t.activeSav.toFixed(0)}</td>
+      <td>${tdsr.toFixed(0)}%</td>
+      <td>${(surp<0?'-':'')+Math.abs(surp).toFixed(0)}</td>
+    </tr>`;
+  });
+  document.getElementById('annual-body').innerHTML = rows;
+  const totInc = income * 12;
+  const totSurp = totInc - totExp;
+  const cls = totSurp >= 0 ? 'surplus' : 'deficit';
+  document.getElementById('annual-foot').innerHTML = `<tr class="${cls}">
+    <td>Total</td><td>${totInc.toFixed(0)}</td><td>${totExp.toFixed(0)}</td>
+    <td>${totSav.toFixed(0)}</td><td>—</td>
+    <td>${(totSurp<0?'-':'')+Math.abs(totSurp).toFixed(0)}</td>
+  </tr>`;
+}
+
+function updateCharts(income) {
+  const data = monthData[curMonth] || {};
+  const salary = getSalary();
+  const spk = salary * 0.085;
+
+  // Pie chart data for current month
+  const pieData = {
+    labels: ['SPK / Retirement','Active savings','Loan repayments','Insurance','Utilities','Household','Family','Entertainment','Clothing & dining'],
+    datasets: [{
+      data: [
+        spk,
+        PLAN_KEYS.reduce((s,k)=>s+(parseFloat(data[k])||0),0),
+        LOAN_KEYS.reduce((s,k)=>s+(parseFloat(data[k])||0),0),
+        (parseFloat(data.lifeIns)||0)+(parseFloat(data.genIns)||0),
+        ['elec','water','housePhone','handphone','internet','cable','transport','fuel','carMaint'].reduce((s,k)=>s+(parseFloat(data[k])||0),0),
+        (parseFloat(data.groceries)||0)+(parseFloat(data.garbage)||0)+(parseFloat(data.domestic)||0),
+        (parseFloat(data.parents)||0)+(parseFloat(data.schoolFees)||0),
+        (parseFloat(data.music)||0)+(parseFloat(data.movies)||0)+(parseFloat(data.games)||0),
+        ['clothingKids','toys','shirts','shoes','dining'].reduce((s,k)=>s+(parseFloat(data[k])||0),0)
+      ],
+      backgroundColor: ['#0B4F28','#1D9E75','#185FA5','#F0B429','#993C1D','#BA7517','#993556','#E24B4A','#378ADD'],
+      borderWidth: 0
+    }]
+  };
+
+  if (pieInst) pieInst.destroy();
+  pieInst = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: pieData,
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 8, boxWidth: 10 } } }
+    }
+  });
+
+  // Surplus/deficit bar
+  const labels = MONTHS.map(m => m.slice(0,3));
+  const surpluses = MONTHS.map((_, i) => {
+    const t = getMonthTotals(i);
+    return parseFloat((income - t.needs - t.wants).toFixed(2));
+  });
+  const needsArr = MONTHS.map((_, i) => parseFloat(getMonthTotals(i).needs.toFixed(2)));
+  const wantsArr = MONTHS.map((_, i) => parseFloat(getMonthTotals(i).wants.toFixed(2)));
+
+  if (surplusInst) surplusInst.destroy();
+  surplusInst = new Chart(document.getElementById('surplusChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Surplus/Deficit',
+        data: surpluses,
+        backgroundColor: surpluses.map(v => v >= 0 ? 'rgba(29,158,117,0.8)' : 'rgba(226,75,74,0.8)'),
+        borderRadius: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 } }, grid: { display: false } },
+        y: { ticks: { font: { size: 10 }, callback: v => v } }
+      }
+    }
+  });
+
+  if (stackInst) stackInst.destroy();
+  stackInst = new Chart(document.getElementById('stackChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Needs', data: needsArr, backgroundColor: 'rgba(55,138,221,0.8)', borderRadius: 3 },
+        { label: 'Wants', data: wantsArr, backgroundColor: 'rgba(216,90,48,0.8)', borderRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 } }, grid: { display: false } },
+        y: { stacked: true, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// ── Init ──
+restore();
+setMonthLabels();
+loadMonthInputs();
+calc();
+
+// Persist income inputs on change
+['salary','allowance','addIncome'].forEach(id => {
+  document.getElementById(id).addEventListener('input', persist);
+});
+</script>
+</body>
+</html>
